@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Platform {
+  FREELANCEHUNT
+  UPWORK
+  FIVERR
+  REDDIT
+  TELEGRAM
+  OTHER
+}
+
+enum ProjectStatus {
+  NEW
+  PROPOSAL_SENT
+  DISCUSSION
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum ContentLanguage {
+  RU
+  UK
+  EN
+  UNKNOWN
+}
+
+enum BudgetType {
+  FIXED
+  HOURLY
+  UNKNOWN
+}
+
+enum AiMode {
+  WEB
+  API
+}
+
+enum AiProvider {
+  OPENAI_COMPATIBLE
+  ANTHROPIC
+  OLLAMA
+}
+
+enum SkillKey {
+  AUTOMATION
+  BOTS
+  WEB
+  COMMUNICATION
+}
+
+enum XpAction {
+  PROJECT_REVIEWED
+  PROPOSAL_SENT
+  CLIENT_DIALOGUE
+  MILESTONE_COMPLETED
+  PROJECT_COMPLETED
+  PORTFOLIO_CASE_ADDED
+  NOTE_ADDED
+  DAILY_QUEST_COMPLETED
+}
+
+enum DailyQuestType {
+  SCOUT
+  SNIPER
+  FORGE
+}
+
+model UserProfile {
+  id             String          @id @default("local-user")
+  displayName    String
+  positioning    String
+  tools          Json            @default("[]")
+  languages      Json            @default("[\"RU\",\"UK\",\"EN\"]")
+  timeZone       String          @default("Europe/Kyiv")
+  aiMode         AiMode          @default(WEB)
+  aiProvider     AiProvider      @default(OPENAI_COMPATIBLE)
+  autoSync       Boolean         @default(false)
+  skillFilters   Json            @default("[]")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  projects       Project[]
+  portfolioCases PortfolioCase[]
+  skillBranches  SkillBranch[]
+  xpLogs         XpLog[]
+  dailyQuests    DailyQuest[]
+}
+
+model SkillBranch {
+  id             String          @id @default(cuid())
+  profileId      String          @default("local-user")
+  key            SkillKey
+  name           String
+  description    String
+  icon           String
+  color          String
+  sortOrder      Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  profile        UserProfile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  projects       Project[]
+  portfolioCases PortfolioCase[]
+  xpLogs         XpLog[]
+
+  // XP и уровень вычисляются из XpLog; второй изменяемый счётчик не нужен.
+  @@unique([profileId, key])
+}
+
+model Project {
+  id                String          @id @default(cuid())
+  profileId         String          @default("local-user")
+  platform          Platform
+  externalId        String?
+  dedupeKey         String?
+  sourceUrl         String?
+  title             String
+  description       String
+  rawText           String
+  language          ContentLanguage @default(UNKNOWN)
+  status            ProjectStatus   @default(NEW)
+  skillBranchId     String
+  tags              Json            @default("[]")
+  budgetType        BudgetType      @default(UNKNOWN)
+  // Целые минимальные единицы валюты: 900000 = 9000.00 UAH.
+  budgetMinMinor    Int?
+  budgetMaxMinor    Int?
+  currency          String?
+  deadlineAt        DateTime?
+  clientName        String?
+  sourcePublishedAt DateTime?
+  importedAt        DateTime        @default(now())
+  lastSyncedAt      DateTime?
+  isSample          Boolean         @default(false)
+  scoutScore        Int?
+  scoutSummary      String?
+  scoutRedFlags     Json            @default("[]")
+  recommendedCaseId String?
+  proposalDraft     String          @default("")
+  finalProposal     String          @default("")
+  developerPlan     String          @default("")
+  portfolioDraft    String          @default("")
+  solutionNotes     String          @default("")
+  reviewedAt        DateTime?
+  proposalSentAt    DateTime?
+  dialogueStartedAt DateTime?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  archivedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  profile           UserProfile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skillBranch       SkillBranch     @relation(fields: [skillBranchId], references: [id], onDelete: Restrict)
+  recommendedCase   PortfolioCase?  @relation("RecommendedCase", fields: [recommendedCaseId], references: [id], onDelete: SetNull)
+  generatedCase     PortfolioCase?  @relation("CaseOrigin")
+  xpLogs            XpLog[]
+
+  @@unique([profileId, platform, externalId])
+  @@unique([profileId, dedupeKey])
+  @@index([profileId, status, importedAt])
+  @@index([profileId, skillBranchId])
+  @@index([sourcePublishedAt])
+  @@index([recommendedCaseId])
+}
+
+model PortfolioCase {
+  id                  String      @id @default(cuid())
+  profileId           String      @default("local-user")
+  skillBranchId       String
+  // Один завершённый заказ порождает один кейс; повторный «Авто-лут» обновляет его.
+  sourceProjectId     String?     @unique
+  title               String
+  summary             String
+  problem             String
+  solution            String
+  stack               Json        @default("[]")
+  outcome             String
+  durationDays        Int?
+  repositoryUrl       String?
+  demoUrl             String?
+  isSample            Boolean     @default(false)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  profile             UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skillBranch         SkillBranch @relation(fields: [skillBranchId], references: [id], onDelete: Restrict)
+  sourceProject       Project?    @relation("CaseOrigin", fields: [sourceProjectId], references: [id], onDelete: SetNull)
+  recommendedProjects Project[]   @relation("RecommendedCase")
+  xpLogs              XpLog[]
+
+  @@index([profileId, skillBranchId])
+}
+
+model XpLog {
+  id              String         @id @default(cuid())
+  profileId       String         @default("local-user")
+  skillBranchId   String
+  projectId       String?
+  portfolioCaseId String?
+  dailyQuestId    String?        @unique
+  action          XpAction
+  amount          Int
+  // Ключ бизнес-события, например proposal-sent:<projectId>, а не случайный UUID.
+  idempotencyKey  String
+  description     String
+  // Локальный календарный день YYYY-MM-DD и зона на момент действия.
+  activityDay     String
+  timeZone        String
+  metadata        Json           @default("{}")
+  createdAt       DateTime       @default(now())
+  profile         UserProfile    @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  skillBranch     SkillBranch    @relation(fields: [skillBranchId], references: [id], onDelete: Restrict)
+  project         Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  portfolioCase   PortfolioCase? @relation(fields: [portfolioCaseId], references: [id], onDelete: SetNull)
+  dailyQuest      DailyQuest?    @relation(fields: [dailyQuestId], references: [id], onDelete: SetNull)
+
+  @@unique([profileId, idempotencyKey])
+  @@index([profileId, createdAt])
+  @@index([profileId, activityDay, action])
+  @@index([skillBranchId])
+  @@index([projectId])
+  @@index([portfolioCaseId])
+}
+
+model DailyQuest {
+  id          String         @id @default(cuid())
+  profileId   String         @default("local-user")
+  day         String
+  timeZone    String
+  type        DailyQuestType
+  title       String
+  description String
+  target      Int
+  progress    Int            @default(0)
+  rewardXp    Int
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  profile     UserProfile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  rewardLog   XpLog?
+
+  @@unique([profileId, day, type])
+  @@index([profileId, day])
+}
