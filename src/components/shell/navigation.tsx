@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Command, GitBranch, History, Radar } from "lucide-react";
+import { BriefcaseBusiness, Command, GitBranch, History, Radar, Swords } from "lucide-react";
 
 const LINKS = [
   { href: "/", label: "Радар", icon: Radar },
+  { href: "/gear", label: "Экипировка", icon: Swords },
   { href: "/skills", label: "Навыки", icon: GitBranch },
   { href: "/activity", label: "Журнал", icon: History },
   { href: "/arsenal", label: "Арсенал", icon: BriefcaseBusiness },

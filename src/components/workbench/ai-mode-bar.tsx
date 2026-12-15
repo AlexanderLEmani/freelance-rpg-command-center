@@ -7,7 +7,7 @@ export function AiModeBar({ profile, disabled, onChange }: { profile: Profile; d
     <div className="ai-settings">
       <span><span className="sparkle-mark">✦</span> Режим помощника</span>
       <select aria-label="Режим ИИ" value={profile.aiMode} disabled={disabled} onChange={(event) => onChange({ aiMode: event.target.value as Profile["aiMode"] })}>
-        <option value="WEB">Веб-подписки · 0 ₽ на API</option>
+        <option value="WEB">Веб-подписки · 0 ₴ на API</option>
         <option value="API">API · по нажатию кнопки</option>
       </select>
       {profile.aiMode === "API" && (

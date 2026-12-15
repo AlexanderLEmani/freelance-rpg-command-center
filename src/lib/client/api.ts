@@ -1,5 +1,8 @@
 import type { PortfolioCase, Project, UserProfile, XpLog } from "@/generated/prisma/client";
 import type { progressSnapshot } from "@/lib/rpg/engine";
+import type { equipGear, getGear, updateGear } from "@/lib/gear/service";
+import type { importRepo, syncGithub } from "@/lib/github/sync";
+import type { BuiltGearPrompt } from "@/lib/gear/prompts";
 
 /** Форма Prisma-записи после JSON-сериализации: Date превращается в ISO-строку. */
 export type JsonDate<T> = T extends Date
@@ -28,6 +31,16 @@ export type SyncResult = {
   updated: number;
   hasMore?: boolean;
 };
+
+export type GearData = JsonDate<Awaited<ReturnType<typeof getGear>>>;
+export type Gear = GearData["items"][number];
+export type GearSummary = GearData["summary"];
+export type Repo = GearData["repos"][number];
+export type GearPatchResult = JsonDate<Awaited<ReturnType<typeof updateGear>>>;
+export type EquipResult = JsonDate<Awaited<ReturnType<typeof equipGear>>>;
+export type GithubSyncResult = JsonDate<Awaited<ReturnType<typeof syncGithub>>>;
+export type RepoImportResult = JsonDate<Awaited<ReturnType<typeof importRepo>>>;
+export type GearPrompt = BuiltGearPrompt & { output?: string };
 
 type Envelope<T> = { data?: T; error?: string; issues?: { message: string }[] };
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { PrismaClient } from "../../generated/prisma/client";
-import { buildPrompt, createPromptContext, type PromptRole } from "../prompts";
+import type { PrismaClient, UserProfile } from "../../generated/prisma/client";
+import { buildPrompt, createPromptContext, type BuiltPrompt, type PromptRole } from "../prompts";
 import { LOCAL_PROFILE_ID as profileId } from "../game-rules";
 import { HttpError } from "../http";
 import { reviewSchema } from "../validation";
@@ -25,7 +25,11 @@ export async function saveResult(db: PrismaClient, id: string, role: PromptRole,
 export async function generate(db: PrismaClient, id: string, role: PromptRole, requestFetch: typeof fetch = fetch) {
   const profile = await db.userProfile.findUniqueOrThrow({ where: { id: profileId } });
   if (profile.aiMode !== "API") throw new HttpError(409,"Включите режим API в профиле; сейчас выбран WEB");
-  const prompt = await promptFor(db,id,role);
+  return saveResult(db,id,role,await complete(profile,await promptFor(db,id,role),requestFetch));
+}
+/** Один вызов выбранного провайдера; возвращает проверенный текст ответа. */
+export async function complete(profile: Pick<UserProfile,"aiMode"|"aiProvider">, prompt: Pick<BuiltPrompt,"system"|"user"|"messages">, requestFetch: typeof fetch = fetch): Promise<string> {
+  if (profile.aiMode !== "API") throw new HttpError(409,"Включите режим API в профиле; сейчас выбран WEB");
   const provider = profile.aiProvider;
   const prefix = provider === "ANTHROPIC" ? "ANTHROPIC" : provider === "OLLAMA" ? "OLLAMA" : "OPENAI";
   const model = process.env[`${prefix}_MODEL`]?.trim();
@@ -39,5 +43,5 @@ export async function generate(db: PrismaClient, id: string, role: PromptRole, r
   const raw: unknown = await response.json();
   const output = provider === "ANTHROPIC" ? z.object({ content: z.array(z.object({ type: z.string(), text: z.string().optional() })) }).parse(raw).content.filter(x => x.type === "text").map(x => x.text ?? "").join("\n") : provider === "OLLAMA" ? z.object({ message: z.object({ content: z.string() }) }).parse(raw).message.content : z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1) }).parse(raw).choices[0]!.message.content;
   if (!output.trim() || output.length > 50000) throw new HttpError(502,"Некорректная длина ответа");
-  return saveResult(db,id,role,output);
+  return output;
 }

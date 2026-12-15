@@ -14,4 +14,9 @@ export const xpQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(100),
   skillBranchId: z.string().min(1).optional(),
 });
+export const checklistSchema = z.array(z.object({ id: z.string().min(1), label: z.string().min(1), done: z.boolean(), optional: z.boolean().optional() }).strict());
+export const gearSlugSchema = z.string().regex(/^[a-z0-9-]{1,60}$/);
+export const gearPatchSchema = z.object({ checklist: z.array(z.object({ id: z.string().min(1).max(60), done: z.boolean() }).strict()).min(1).max(20).optional(), savedProfileUrl: url.max(500).nullable().optional() }).strict().refine(v => v.checklist !== undefined || v.savedProfileUrl !== undefined, "Нечего сохранять");
+export const gearPromptSchema = z.object({ mode: z.enum(["web","api"]).default("web") }).strict();
+export const repoImportSchema = z.object({ skillBranchId: z.string().min(1).optional() }).strict();
 export const profileSchema = z.object({ displayName: text.max(100).optional(), positioning: text.optional(), tools: z.array(text.max(100)).max(100).optional(), languages: z.array(z.enum(["RU","UK","EN"])).min(1).optional(), timeZone: z.string().refine(v => { try { new Intl.DateTimeFormat("en", { timeZone: v }); return true; } catch { return false; } }).optional(), aiMode: z.enum(["WEB","API"]).optional(), aiProvider: z.enum(["OPENAI_COMPATIBLE","ANTHROPIC","OLLAMA"]).optional(), autoSync: z.boolean().optional(), skillFilters: z.array(text.max(100)).max(100).optional() }).strict();

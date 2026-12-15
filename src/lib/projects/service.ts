@@ -67,7 +67,7 @@ export async function addActivity(db: PrismaClient, id: string, input: z.infer<t
     return { project: updated, progress: await progressSnapshot(tx) };
   });
 }
-async function awardRealCase(tx: Tx, item: { id: string; isSample: boolean; skillBranchId: string; sourceProjectId: string | null }) {
+export async function awardRealCase(tx: Tx, item: { id: string; isSample: boolean; skillBranchId: string; sourceProjectId: string | null }, now = new Date()) {
   if (item.isSample) return;
   await award(tx, {
     action: "PORTFOLIO_CASE_ADDED",
@@ -75,7 +75,7 @@ async function awardRealCase(tx: Tx, item: { id: string; isSample: boolean; skil
     branchId: item.skillBranchId,
     portfolioCaseId: item.id,
     projectId: item.sourceProjectId ?? undefined,
-  });
+  }, now);
 }
 
 export async function saveCase(db: PrismaClient, input: z.infer<typeof caseSchema>, projectId?: string) {

@@ -65,12 +65,22 @@ enum XpAction {
   PORTFOLIO_CASE_ADDED
   NOTE_ADDED
   DAILY_QUEST_COMPLETED
+  GEAR_EQUIPPED
 }
 
 enum DailyQuestType {
   SCOUT
   SNIPER
   FORGE
+}
+
+enum GearSlot {
+  HELMET
+  WEAPON
+  SHIELD
+  ARMOR
+  CLOAK
+  AMULET
 }
 
 model UserProfile {
@@ -84,6 +94,7 @@ model UserProfile {
   aiProvider     AiProvider      @default(OPENAI_COMPATIBLE)
   autoSync       Boolean         @default(false)
   skillFilters   Json            @default("[]")
+  githubUsername String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   projects       Project[]
@@ -91,6 +102,8 @@ model UserProfile {
   skillBranches  SkillBranch[]
   xpLogs         XpLog[]
   dailyQuests    DailyQuest[]
+  gearItems      GearItem[]
+  githubRepos    GithubRepo[]
 }
 
 model SkillBranch {
@@ -192,6 +205,7 @@ model PortfolioCase {
   sourceProject       Project?    @relation("CaseOrigin", fields: [sourceProjectId], references: [id], onDelete: SetNull)
   recommendedProjects Project[]   @relation("RecommendedCase")
   xpLogs              XpLog[]
+  githubRepo          GithubRepo?
 
   @@index([profileId, skillBranchId])
 }
@@ -246,4 +260,51 @@ model DailyQuest {
 
   @@unique([profileId, day, type])
   @@index([profileId, day])
+}
+
+model GearItem {
+  id              String      @id @default(cuid())
+  profileId       String      @default("local-user")
+  slug            String
+  slot            GearSlot
+  title           String
+  platform        String
+  platformUrl     String
+  description     String
+  // Массив { id, label, done, optional? }; SQL CHECK гарантирует JSON-массив, форму элементов проверяет приложение.
+  checklistJson   Json        @default("[]")
+  savedProfileUrl String?
+  xpReward        Int
+  // Награда выдаётся один раз по ключу gear-equipped:<id> в XpLog; equippedAt — состояние слота.
+  equippedAt      DateTime?
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  profile         UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, slug])
+  @@unique([profileId, slot])
+}
+
+model GithubRepo {
+  id              String         @id @default(cuid())
+  profileId       String         @default("local-user")
+  githubId        Int
+  name            String
+  fullName        String
+  description     String?
+  htmlUrl         String
+  homepage        String?
+  language        String?
+  stargazersCount Int            @default(0)
+  pushedAt        DateTime
+  syncedAt        DateTime
+  importedCaseId  String?        @unique
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  profile         UserProfile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  importedCase    PortfolioCase? @relation(fields: [importedCaseId], references: [id], onDelete: SetNull)
+
+  @@unique([profileId, githubId])
+  @@index([profileId, pushedAt])
 }

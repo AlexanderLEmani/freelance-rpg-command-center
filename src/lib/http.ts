@@ -36,3 +36,4 @@ export async function handle(request: Request, action: () => Promise<unknown>): 
 }
 export type IdContext = { params: Promise<{ id: string }> };
 export type RoleContext = { params: Promise<{ id: string; role: string }> };
+export type SlugContext = { params: Promise<{ slug: string }> };

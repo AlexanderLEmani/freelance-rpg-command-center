@@ -110,7 +110,7 @@ export function ProfileEditor({ profile, busy, onSave, onError }: ProfileEditorP
           <label>
             Режим ИИ
             <select name="aiMode" defaultValue={profile.aiMode}>
-              <option value="WEB">Веб-подписки · 0 ₽ на API</option>
+              <option value="WEB">Веб-подписки · 0 ₴ на API</option>
               <option value="API">API · по нажатию кнопки</option>
             </select>
           </label>

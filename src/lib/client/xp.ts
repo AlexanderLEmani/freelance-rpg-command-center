@@ -36,4 +36,5 @@ export const XP_ACTION_LABELS: Record<XpEntry["action"], string> = {
   PORTFOLIO_CASE_ADDED: "Реальный кейс в Арсенале",
   NOTE_ADDED: "Заметка к проекту",
   DAILY_QUEST_COMPLETED: "Ежедневный квест",
+  GEAR_EQUIPPED: "Снаряжение надето",
 };

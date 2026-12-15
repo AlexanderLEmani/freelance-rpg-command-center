@@ -4,6 +4,26 @@ import { sameOrigin } from "../src/lib/http";
 import type { Lead, Progress } from "../src/lib/client/api";
 import { allowedStatus,canConfirmProposal,isHot,budget } from "../src/lib/client/leads";
 import { describeGain,gainMessage } from "../src/lib/client/xp";
+import { toggleChecklist } from "../src/lib/client/gear";
+import type { Gear } from "../src/lib/client/api";
+import { GEAR_DEFINITIONS,gearSummary,canEquip } from "../src/lib/gear/rules";
+test("Gear: optional items do not block, optimistic toggle mirrors the server state",()=>{
+ const armor=GEAR_DEFINITIONS.find(d=>d.slot==="ARMOR")!;
+ const item={slug:armor.slug,equippedAt:null,state:"LOCKED",canEquip:false,checklist:armor.checklist.map(c=>({...c,done:false}))} as unknown as Gear;
+ let next=toggleChecklist(item,"signup",true);
+ assert.equal(next.state,"IN_PROGRESS");assert.equal(next.canEquip,false);
+ for(const id of ["verify","about"])next=toggleChecklist(next,id,true);
+ assert.equal(next.canEquip,true);assert.equal(canEquip(next.checklist),true);
+ assert.equal(toggleChecklist(next,"signup",false).canEquip,false);
+});
+test("Gear Score caps unclaimed slots at 90% and stages follow equipped count",()=>{
+ const slot=(equipped:boolean,done:boolean)=>({equippedAt:equipped?"2026-12-15T10:00:00Z":null,checklist:[{id:"a",label:"A",done}]});
+ assert.deepEqual(gearSummary([]),{equipped:0,total:6,gearScore:0,stage:"PACKING",stageLabel:"Сборы"});
+ assert.equal(gearSummary([slot(false,true)]).gearScore,15);
+ const ready=gearSummary([slot(true,true),slot(true,true),slot(true,true),slot(false,false),slot(false,false),slot(false,false)]);
+ assert.equal(ready.stageLabel,"Готов к выходу");assert.equal(ready.gearScore,50);
+ assert.equal(gearSummary(Array.from({length:6},()=>slot(true,true))).stage,"FULL");
+});
 test("Origin uses the loopback Host retained by Next.js",()=>{
  const request=(host:string,origin:string,site="same-origin")=>new Request("http://localhost:3000/api/test",{method:"POST",headers:{host,origin,"sec-fetch-site":site}});
  assert.equal(sameOrigin(request("127.0.0.1:3000","http://127.0.0.1:3000")),true);

@@ -1,4 +1,5 @@
-import { Flame } from "lucide-react";
+import Link from "next/link";
+import { Flame, Swords } from "lucide-react";
 import type { Progress } from "@/lib/client/api";
 import { ProgressBar } from "@/components/ui/progress-bar";
 
@@ -17,6 +18,13 @@ export function PlayerHud({ progress, displayName }: { progress: Progress; displ
           <div className="section-label">
             {displayName}
             <span>{progress.xp} XP всего</span>
+            <Link
+              href="/gear"
+              className={progress.gear.equipped === progress.gear.total ? "gear-chip full" : "gear-chip"}
+              title="Экипировка и роудмап запуска"
+            >
+              <Swords size={12} /> Снаряжение: {progress.gear.equipped}/{progress.gear.total}
+            </Link>
           </div>
           <div className="xp-caption">
             <strong>Путь к уровню {progress.level + 1}</strong>

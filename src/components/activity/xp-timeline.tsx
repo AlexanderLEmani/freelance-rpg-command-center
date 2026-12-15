@@ -48,7 +48,7 @@ export function XpTimeline({ entries, branches, emptyText }: XpTimelineProps) {
           <ul>
             {group.entries.map((entry) => {
               const branch = branches.find((item) => item.id === entry.skillBranchId);
-              const detail = entry.action === "DAILY_QUEST_COMPLETED" ? `«${entry.description}»` : entry.project?.title;
+              const detail = entry.action === "DAILY_QUEST_COMPLETED" || entry.action === "GEAR_EQUIPPED" ? `«${entry.description}»` : entry.project?.title;
               return (
                 <li key={entry.id} className="timeline-row">
                   <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}</time>

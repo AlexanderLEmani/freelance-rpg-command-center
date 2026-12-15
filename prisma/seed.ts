@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import type { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { createPrismaClient } from "../src/lib/db";
 import { DAILY_QUESTS, LOCAL_PROFILE_ID } from "../src/lib/game-rules";
+import { ensureGear } from "../src/lib/gear/service";
 import { localDay } from "../src/lib/local-day";
 
 const BRANCHES = [
@@ -224,6 +225,8 @@ export async function seedDatabase(prisma: PrismaClient, now = new Date()): Prom
         create: { ...quest, profileId: profile.id, day, timeZone: profile.timeZone },
       });
     }
+    // Шесть слотов снаряжения появляются и у профиля, созданного до шага 5; прогресс слотов не сбрасывается.
+    await ensureGear(tx);
     // За загрузку учебных данных XP не начисляется; XpLog остаётся пустым.
   }, { timeout: 15_000 });
 }
@@ -232,13 +235,14 @@ async function main(): Promise<void> {
   const prisma = createPrismaClient();
   try {
     await seedDatabase(prisma);
-    const [projects, portfolioCases, skills, xpEvents] = await Promise.all([
+    const [projects, portfolioCases, skills, gearItems, xpEvents] = await Promise.all([
       prisma.project.count(),
       prisma.portfolioCase.count(),
       prisma.skillBranch.count(),
+      prisma.gearItem.count(),
       prisma.xpLog.count(),
     ]);
-    console.info("Seed готов:", { projects, portfolioCases, skills, xpEvents });
+    console.info("Seed готов:", { projects, portfolioCases, skills, gearItems, xpEvents });
   } finally {
     await prisma.$disconnect();
   }

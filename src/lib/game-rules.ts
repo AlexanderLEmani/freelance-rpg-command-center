@@ -10,7 +10,7 @@ export const ACTION_XP = {
   PROJECT_COMPLETED: 300,
   PORTFOLIO_CASE_ADDED: 50,
   NOTE_ADDED: 10,
-} as const satisfies Record<Exclude<XpAction, "DAILY_QUEST_COMPLETED">, number>;
+} as const satisfies Record<Exclude<XpAction, "DAILY_QUEST_COMPLETED" | "GEAR_EQUIPPED">, number>;
 
 export interface QuestDefinition {
   type: DailyQuestType;

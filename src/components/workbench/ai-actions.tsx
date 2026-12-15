@@ -49,7 +49,7 @@ export function AiActions({ lead, profile, role, draft, dirty, pending, run, onE
           <h3>{meta.caption}</h3>
           <p className="muted">{hint}</p>
         </div>
-        <span className="mode-badge">{profile.aiMode === "WEB" ? "WEB · 0 ₽ API" : `API · ${profile.aiProvider}`}</span>
+        <span className="mode-badge">{profile.aiMode === "WEB" ? "WEB · 0 ₴ API" : `API · ${profile.aiProvider}`}</span>
       </div>
       <div className="ai-buttons">
         <Button
